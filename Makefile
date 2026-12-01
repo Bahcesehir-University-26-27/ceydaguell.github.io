@@ -1,4 +1,4 @@
-.PHONY: all run test grade list clean
+.PHONY: all run grade clean
 
 CXX      = g++
 CXXFLAGS = -Wall --std=c++17
@@ -12,19 +12,9 @@ main: MainProgram.cpp
 run: main
 	./main
 
-# The grader #includes your MainProgram.cpp (without your main()).
-grader: autograder.cpp MainProgram.cpp
-	$(CXX) $(CXXFLAGS) autograder.cpp -o grader
-
-# Full grade report: every check with its points and a total out of 100.
-grade: grader
-	./grader
-
-test: grade
-
-# Names of all checks (run one with: ./grader --test removeAt.swap)
-list: grader
-	./grader --list
+# The official tests are hidden: they run on GitHub every time you push.
+grade:
+	@echo "The tests run on GitHub when you push: see 'Releases' in your repository for your score."
 
 clean:
 	rm -f main grader main.exe grader.exe *.o

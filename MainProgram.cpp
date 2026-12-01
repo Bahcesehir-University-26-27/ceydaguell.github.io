@@ -1,6 +1,8 @@
+
+
 /************************************************************
  CMP2003 - Data Structures
- LAB 5 - Linked List  (linkedListType)
+ LAB 7 - Stacks and Queues
  ------------------------------------------------------------
  THIS IS THE ONLY FILE YOU EDIT AND SUBMIT.
 
@@ -10,508 +12,552 @@
 
  The program compiles and runs from the start: unfinished
  functions just print a "not implemented" message in main().
- Check your score any time with:  make grade
+ Push to GitHub to get your score (see 'Releases').
 
- YOUR TASKS  (edit ONLY the 8 functions marked TODO below)
-   Task 1 - insertFirst / insertLast         15 pts
-   Task 2 - insertAt(int index, item)        15 pts
-   Task 3 - removeAt(int index)              20 pts
-   Task 4 - removeAll(const Type& item)      20 pts
-   Task 5 - deep copy: copyList / operator=  15 pts
-   Task 6 - reverse()                        15 pts
+ YOUR TASKS  (about 10 minutes each - do them in order)
+   STACK  (LIFO: Last In, First Out)
+     Q1 - stackType::push               (array stack)    10 pts
+     Q2 - stackType::top / pop          (array stack)    15 pts
+     Q3 - linkedStackType push/top/pop  (linked stack)   15 pts
+   QUEUE  (FIFO: First In, First Out)
+     Q4 - queueType::addQueue           (circular array) 15 pts
+     Q5 - queueType front/back/deleteQueue               15 pts
+     Q6 - linkedQueueType add/delete    (linked queue)   15 pts
+   APPLICATION
+     Q7 - isBalanced("{[()]}")          (uses a stack)   15 pts
 
- THE RULES THE AUTOGRADER CHECKS IN EVERY TEST
-   - first, last and count must always be correct:
-       * empty list   -> first == last == nullptr, count == 0
-       * otherwise    -> last points to the final node and
-                         last->link == nullptr
+ ERROR RULES (the tests check them)
+   - push / addQueue on a FULL structure: print a message to
+     cerr and change nothing
+   - pop / deleteQueue on an EMPTY structure: print a message
+     to cerr and change nothing (do NOT crash)
+   - top / front / back on an EMPTY structure: use assert()
+     (the program must stop - there is no value to return)
    - every node you remove must be deleted (no memory leaks)
-   - reverse() must NOT create or delete nodes: it only
-     changes links
-   - insertLast must be O(1): use `last`, don't walk the list
-   - big lists (up to 1,000,000 nodes) must finish in time,
-     so think about the Big-O of your solution
-   - no std::vector, std::list or other STL containers
+   - no std::stack, std::queue, std::vector or other STL
+     containers in your solution
 ************************************************************/
 #include <iostream>
+#include <string>
 #include <cassert>
 #include <stdexcept>
 using namespace std;
 
-// ==========================================================
-// NODE  (given)
-// ==========================================================
+// ##########################################################
+//  PART A - ARRAY STACK
+// ##########################################################
+//
+//  stackTop = number of elements = index of the NEXT free slot
+//
+//    push 10, 20, 30:     list: [10][20][30][  ][  ]
+//                                         ^
+//                                  top = list[stackTop - 1]   stackTop = 3
+//
 template <class Type>
-struct nodeType {
-    Type info;               // the data
-    nodeType<Type>* link;    // pointer to the next node (nullptr = end)
-};
-
-// ==========================================================
-// CLASS
-// ==========================================================
-template <class Type>
-class linkedListType {
+class stackType {
 public:
-    // ---------- given (already working) ----------
-    linkedListType();
-    linkedListType(const linkedListType<Type>& otherList);   // deep copy
-    ~linkedListType();
+    stackType(int stackSize = 100);
+    ~stackType();
+    stackType(const stackType&) = delete;              // copying is not part of this lab
+    stackType& operator=(const stackType&) = delete;
 
-    void initializeList();
-    bool isEmptyList() const;
-    int  length() const;
-    void print() const;
-    void destroyList();
-    Type front() const;
-    Type back() const;
-    bool search(const Type& searchItem) const;
-    void deleteNode(const Type& deleteItem);
+    void initializeStack();
+    bool isEmptyStack() const;
+    bool isFullStack() const;
+    int  size() const;
 
-    // ---------- YOUR TASKS ----------
-    void insertFirst(const Type& newItem);            // Task 1
-    void insertLast(const Type& newItem);             // Task 1
-    void insertAt(int index, const Type& newItem);    // Task 2
-    void removeAt(int index);                         // Task 3
-    int  removeAll(const Type& item);                 // Task 4
-    const linkedListType<Type>& operator=(const linkedListType<Type>& otherList);   // Task 5
-    void reverse();                                   // Task 6
+    void push(const Type& newItem);     // Q1
+    Type top() const;                   // Q2
+    void pop();                         // Q2
 
 protected:
-    void copyList(const linkedListType<Type>& otherList);   // Task 5 (used by the copy constructor and operator=)
-
-    int count;                 // number of nodes
-    nodeType<Type>* first;     // pointer to the first node
-    nodeType<Type>* last;      // pointer to the last node
+    int maxStackSize;    // capacity of the array
+    int stackTop;        // number of elements (top element is list[stackTop - 1])
+    Type* list;          // the array
 };
 
-// ==========================================================
-// PROVIDED IMPLEMENTATIONS (already working - do not change)
-// ==========================================================
+// ---------- given ----------
 template <class Type>
-linkedListType<Type>::linkedListType() {
-    first = nullptr;
-    last = nullptr;
-    count = 0;
+stackType<Type>::stackType(int stackSize) {
+    maxStackSize = (stackSize > 0) ? stackSize : 100;
+    stackTop = 0;
+    list = new Type[maxStackSize];
+}
+template <class Type>
+stackType<Type>::~stackType() { delete[] list; }
+template <class Type>
+void stackType<Type>::initializeStack() { stackTop = 0; }
+template <class Type>
+bool stackType<Type>::isEmptyStack() const { return stackTop == 0; }
+template <class Type>
+bool stackType<Type>::isFullStack() const { return stackTop == maxStackSize; }
+template <class Type>
+int stackType<Type>::size() const { return stackTop; }
+
+// ----------------------------------------------------------
+// Q1 - push  (10 pts)
+// Put newItem on top of the stack.
+// If the stack is FULL: print an error message to cerr and
+// leave the stack unchanged.
+// ----------------------------------------------------------
+template <class Type>
+void stackType<Type>::push(const Type& newItem) {
+    // TODO
+    if (isFullStack()) {
+        cerr << "Cannot push onto a full stack." << endl;
+        return;
+    }
+    list[stackTop] = newItem;
+    ++stackTop;
+}
+
+// ----------------------------------------------------------
+// Q2 - top and pop  (15 pts)
+// top(): return the top element WITHOUT removing it.
+//        Empty stack -> assert(!isEmptyStack()).
+// pop(): remove the top element.
+//        Empty stack -> print an error to cerr, change nothing.
+// ----------------------------------------------------------
+template <class Type>
+Type stackType<Type>::top() const {
+    // TODO
+    assert(!isEmptyStack());
+    return list[stackTop - 1];
 }
 
 template <class Type>
-linkedListType<Type>::linkedListType(const linkedListType<Type>& otherList) {
-    first = nullptr;
-    last = nullptr;
-    count = 0;
-    copyList(otherList);                       // your Task 5
+void stackType<Type>::pop() {
+    // TODO
+    if (isEmptyStack()) {
+        cerr << "Cannot pop an empty stack." << endl;
+        return;
+    }
+    --stackTop;
 }
 
+
+// ##########################################################
+//  PART B - LINKED STACK
+// ##########################################################
+//
+//  stackTop points to the top node; each node points DOWN.
+//
+//    push 10, 20, 30:   stackTop -> [30] -> [20] -> [10] -> nullptr
+//
 template <class Type>
-linkedListType<Type>::~linkedListType() {
-    destroyList();
-}
+struct nodeType {
+    Type info;
+    nodeType<Type>* link;
+};
 
 template <class Type>
-void linkedListType<Type>::initializeList() {
-    destroyList();
-}
+class linkedStackType {
+public:
+    linkedStackType();
+    ~linkedStackType();
+    linkedStackType(const linkedStackType&) = delete;
+    linkedStackType& operator=(const linkedStackType&) = delete;
 
-template <class Type>
-bool linkedListType<Type>::isEmptyList() const {
-    return first == nullptr;
-}
+    void initializeStack();             // deletes all nodes
+    bool isEmptyStack() const;
 
-template <class Type>
-int linkedListType<Type>::length() const {
-    return count;
-}
+    void push(const Type& newItem);     // Q3
+    Type top() const;                   // Q3
+    void pop();                         // Q3
 
-template <class Type>
-void linkedListType<Type>::print() const {
-    for (nodeType<Type>* cur = first; cur != nullptr; cur = cur->link)
-        cout << cur->info << " ";
-}
+protected:
+    nodeType<Type>* stackTop;           // top node (nullptr = empty)
+};
 
+// ---------- given ----------
 template <class Type>
-void linkedListType<Type>::destroyList() {
-    while (first != nullptr) {
-        nodeType<Type>* temp = first;
-        first = first->link;
+linkedStackType<Type>::linkedStackType() { stackTop = nullptr; }
+template <class Type>
+linkedStackType<Type>::~linkedStackType() { initializeStack(); }
+template <class Type>
+void linkedStackType<Type>::initializeStack() {
+    while (stackTop != nullptr) {
+        nodeType<Type>* temp = stackTop;
+        stackTop = stackTop->link;
         delete temp;
     }
-    last = nullptr;
+}
+template <class Type>
+bool linkedStackType<Type>::isEmptyStack() const { return stackTop == nullptr; }
+
+// ----------------------------------------------------------
+// Q3 - linked stack push / top / pop  (15 pts)
+// push(): create a new node and put it ON TOP (before stackTop).
+//         A linked stack is never full.
+// top():  return the top value. Empty -> assert.
+// pop():  remove the top node and DELETE it.
+//         Empty -> print an error to cerr, change nothing.
+// ----------------------------------------------------------
+template <class Type>
+void linkedStackType<Type>::push(const Type& newItem) {
+    // TODO
+    stackTop = new nodeType<Type>{newItem, stackTop};
+}
+
+template <class Type>
+Type linkedStackType<Type>::top() const {
+    // TODO
+    assert(!isEmptyStack());
+    return stackTop->info;
+}
+
+template <class Type>
+void linkedStackType<Type>::pop() {
+    // TODO
+    if (isEmptyStack()) {
+        cerr << "Cannot pop an empty stack." << endl;
+        return;
+    }
+    nodeType<Type>* temp = stackTop;
+    stackTop = stackTop->link;
+    delete temp;
+}
+
+
+// ##########################################################
+//  PART C - CIRCULAR ARRAY QUEUE
+// ##########################################################
+//
+//  queueFront = index of the first element
+//  queueRear  = index of the last element
+//  count      = number of elements
+//  The array is used as a CIRCLE: after the last index comes 0.
+//      next index = (index + 1) % maxQueueSize
+//
+//    maxQueueSize = 5, after addQueue 10,20,30 and one deleteQueue:
+//      list: [  ][20][30][  ][  ]     queueFront = 1, queueRear = 2, count = 2
+//
+//    ... after addQueue 40, 50, 60 the rear WRAPS AROUND to index 0:
+//      list: [60][20][30][40][50]     queueFront = 1, queueRear = 0, count = 5
+//
+template <class Type>
+class queueType {
+public:
+    queueType(int queueSize = 100);
+    ~queueType();
+    queueType(const queueType&) = delete;
+    queueType& operator=(const queueType&) = delete;
+
+    void initializeQueue();
+    bool isEmptyQueue() const;
+    bool isFullQueue() const;
+    int  size() const;
+
+    void addQueue(const Type& newItem); // Q4  (enqueue)
+    Type front() const;                 // Q5
+    Type back() const;                  // Q5
+    void deleteQueue();                 // Q5  (dequeue)
+
+protected:
+    int maxQueueSize;   // capacity of the array
+    int count;          // number of elements
+    int queueFront;     // index of the first element
+    int queueRear;      // index of the last element
+    Type* list;         // the array
+};
+
+// ---------- given ----------
+template <class Type>
+queueType<Type>::queueType(int queueSize) {
+    maxQueueSize = (queueSize > 0) ? queueSize : 100;
+    list = new Type[maxQueueSize];
+    initializeQueue();
+}
+template <class Type>
+queueType<Type>::~queueType() { delete[] list; }
+template <class Type>
+void queueType<Type>::initializeQueue() {
+    queueFront = 0;
+    queueRear = maxQueueSize - 1;   // so that the first addQueue puts the item at index 0
     count = 0;
 }
-
 template <class Type>
-Type linkedListType<Type>::front() const {
-    assert(first != nullptr);
-    return first->info;
-}
-
+bool queueType<Type>::isEmptyQueue() const { return count == 0; }
 template <class Type>
-Type linkedListType<Type>::back() const {
-    assert(last != nullptr);
-    return last->info;
-}
-
+bool queueType<Type>::isFullQueue() const { return count == maxQueueSize; }
 template <class Type>
-bool linkedListType<Type>::search(const Type& searchItem) const {
-    for (nodeType<Type>* cur = first; cur != nullptr; cur = cur->link)
-        if (cur->info == searchItem)
-            return true;
-    return false;
-}
-
-template <class Type>
-void linkedListType<Type>::deleteNode(const Type& deleteItem) {
-    if (first == nullptr) {
-        cerr << "Cannot delete from an empty list." << endl;
-        return;
-    }
-    if (first->info == deleteItem) {              // delete the first node
-        nodeType<Type>* current = first;
-        first = first->link;
-        if (first == nullptr)
-            last = nullptr;
-        delete current;
-        count--;
-        return;
-    }
-    nodeType<Type>* trailCurrent = first;         // node before current
-    nodeType<Type>* current = first->link;
-    while (current != nullptr && !(current->info == deleteItem)) {
-        trailCurrent = current;
-        current = current->link;
-    }
-    if (current == nullptr) {
-        cerr << "The item to be deleted is not in the list." << endl;
-        return;
-    }
-    trailCurrent->link = current->link;
-    if (current == last)
-        last = trailCurrent;
-    delete current;
-    count--;
-}
-
-// ==========================================================
-// YOUR WORK STARTS HERE
-// Replace each "not implemented" line with your own code.
-// Tip: draw the boxes and arrows on paper first!
-// ==========================================================
+int queueType<Type>::size() const { return count; }
 
 // ----------------------------------------------------------
-// Task 1a - insertFirst  (7 pts)
-// Create a new node holding newItem and make it the FIRST node.
-//   {20, 30}.insertFirst(10)  ->  {10, 20, 30}
-// Inserting into an EMPTY list: the new node is also the last.
+// Q4 - addQueue  (enqueue)  (15 pts)
+// Add newItem at the REAR of the queue:
+//   move queueRear one step forward on the circle, store the
+//   item there, update count.
+// Full queue -> print an error to cerr, change nothing.
 // ----------------------------------------------------------
 template <class Type>
-void linkedListType<Type>::insertFirst(const Type& newItem) {
-    nodeType<Type>* newNode = new nodeType<Type>{newItem, first};
-    first = newNode;
-    if (last == nullptr)
-        last = newNode;
+void queueType<Type>::addQueue(const Type& newItem) {
+    // TODO
+    if (isFullQueue()) {
+        cerr << "Cannot add to a full queue." << endl;
+        return;
+    }
+    queueRear = (queueRear + 1) % maxQueueSize;
+    list[queueRear] = newItem;
     ++count;
 }
 
 // ----------------------------------------------------------
-// Task 1b - insertLast  (8 pts)
-// Create a new node holding newItem and make it the LAST node.
-//   {10, 20}.insertLast(30)  ->  {10, 20, 30}
-// Use the `last` pointer: do NOT walk the whole list (must be
-// O(1) - it is tested with 200,000 inserts).
-// Inserting into an EMPTY list: the new node is also the first.
+// Q5 - front / back / deleteQueue  (dequeue)  (15 pts)
+// front():       the first element. Empty -> assert.
+// back():        the last element.  Empty -> assert.
+// deleteQueue(): remove the FRONT element: move queueFront one
+//                step forward on the circle, update count.
+//                Empty -> print an error to cerr, change nothing.
 // ----------------------------------------------------------
 template <class Type>
-void linkedListType<Type>::insertLast(const Type& newItem) {
-    nodeType<Type>* newNode = new nodeType<Type>{newItem, nullptr};
-    if (first == nullptr)
-        first = newNode;
-    else
-        last->link = newNode;
-    last = newNode;
-    ++count;
+Type queueType<Type>::front() const {
+    // TODO
+    assert(!isEmptyQueue());
+    return list[queueFront];
 }
 
-// ----------------------------------------------------------
-// Task 2 - insertAt  (15 pts)
-// (Tasks 2-6 and main() build their lists with insertLast:
-//  finish Task 1 first!)
-// Insert newItem so that it ends up at position `index`
-// (0 = new first node, count = new last node).
-//   {10, 20, 30}.insertAt(1, 99)  ->  {10, 99, 20, 30}
-//   {10, 20, 30}.insertAt(3, 99)  ->  {10, 20, 30, 99}
-// Keep first, last and count correct.
-// If `index` is not valid (< 0 or > count), print an error
-// message to cerr and leave the list unchanged.
-// Hint: index 0 and index count are special cases - your
-//       insertFirst() / insertLast() from Task 1 can help!
-// ----------------------------------------------------------
 template <class Type>
-void linkedListType<Type>::insertAt(int index, const Type& newItem) {
-    if (index < 0 || index > count) {
-        cerr << "Invalid index." << endl;
-        return;
-    }
-    if (index == 0) {
-        insertFirst(newItem);
-        return;
-    }
-    if (index == count) {
-        insertLast(newItem);
-        return;
-    }
-    nodeType<Type>* prev = first;
-    for (int i = 0; i < index - 1; ++i)
-        prev = prev->link;
-    nodeType<Type>* newNode = new nodeType<Type>{newItem, prev->link};
-    prev->link = newNode;
-    ++count;
+Type queueType<Type>::back() const {
+    // TODO
+    assert(!isEmptyQueue());
+    return list[queueRear];
 }
 
-// ----------------------------------------------------------
-// Task 3 - removeAt  (20 pts)
-// Remove the node at position `index` (0 = first node) and
-// delete it. Keep first, last and count correct.
-// If `index` is not valid (< 0 or >= count), print an error
-// message to cerr and leave the list unchanged.
-//   {10, 20, 30, 40}.removeAt(1)  ->  {10, 30, 40}
-// Hint: to unlink a node you need the node BEFORE it.
-// ----------------------------------------------------------
 template <class Type>
-void linkedListType<Type>::removeAt(int index) {
-    if (index < 0 || index >= count) {
-        cerr << "Invalid index." << endl;
+void queueType<Type>::deleteQueue() {
+    // TODO
+    if (isEmptyQueue()) {
+        cerr << "Cannot delete from an empty queue." << endl;
         return;
     }
-    nodeType<Type>* removed;
-    if (index == 0) {
-        removed = first;
-        first = first->link;
-        if (first == nullptr)
-            last = nullptr;
-    } else {
-        nodeType<Type>* prev = first;
-        for (int i = 0; i < index - 1; ++i)
-            prev = prev->link;
-        removed = prev->link;
-        prev->link = removed->link;
-        if (removed == last)
-            last = prev;
-    }
-    delete removed;
+    queueFront = (queueFront + 1) % maxQueueSize;
     --count;
 }
 
+
+// ##########################################################
+//  PART D - LINKED QUEUE
+// ##########################################################
+//
+//  Remove at the front, add at the rear:
+//
+//    queueFront -> [10] -> [20] -> [30] -> nullptr
+//                                   ^
+//                               queueRear
+//
+template <class Type>
+class linkedQueueType {
+public:
+    linkedQueueType();
+    ~linkedQueueType();
+    linkedQueueType(const linkedQueueType&) = delete;
+    linkedQueueType& operator=(const linkedQueueType&) = delete;
+
+    void initializeQueue();             // deletes all nodes
+    bool isEmptyQueue() const;
+
+    void addQueue(const Type& newItem); // Q6  (enqueue)
+    void deleteQueue();                 // Q6  (dequeue)
+    Type front() const;                 // given
+    Type back() const;                  // given
+
+protected:
+    nodeType<Type>* queueFront;         // first node (nullptr = empty)
+    nodeType<Type>* queueRear;          // last node  (nullptr = empty)
+};
+
+// ---------- given ----------
+template <class Type>
+linkedQueueType<Type>::linkedQueueType() { queueFront = nullptr; queueRear = nullptr; }
+template <class Type>
+linkedQueueType<Type>::~linkedQueueType() { initializeQueue(); }
+template <class Type>
+void linkedQueueType<Type>::initializeQueue() {
+    while (queueFront != nullptr) {
+        nodeType<Type>* temp = queueFront;
+        queueFront = queueFront->link;
+        delete temp;
+    }
+    queueRear = nullptr;
+}
+template <class Type>
+bool linkedQueueType<Type>::isEmptyQueue() const { return queueFront == nullptr; }
+template <class Type>
+Type linkedQueueType<Type>::front() const {
+    assert(queueFront != nullptr);
+    return queueFront->info;
+}
+template <class Type>
+Type linkedQueueType<Type>::back() const {
+    assert(queueRear != nullptr);
+    return queueRear->info;
+}
+
 // ----------------------------------------------------------
-// Task 4 - removeAll  (20 pts)
-// Remove (and delete) EVERY node whose info == item, in ONE
-// pass over the list (O(n)). Keep the order of the remaining
-// nodes. Return how many nodes were removed.
-//   {7, 5, 7, 7, 3, 7}.removeAll(7)  ->  {5, 3}, returns 4
-// Careful: the item can be at the front, at the end, many
-// times in a row, or everywhere.
-// Hint: first remove matches at the front, then walk with a
-//       pointer `prev` and look at prev->link. After removing,
-//       do NOT move prev forward (the new next may match too).
+// Q6 - linked queue addQueue / deleteQueue  (15 pts)
+// addQueue():    create a new node and link it AFTER queueRear.
+//                Empty queue -> the new node is front AND rear.
+// deleteQueue(): remove the FRONT node and DELETE it.
+//                If the queue becomes empty, queueRear must
+//                become nullptr too!
+//                Empty -> print an error to cerr, change nothing.
 // ----------------------------------------------------------
 template <class Type>
-int linkedListType<Type>::removeAll(const Type& item) {
-    nodeType<Type>* prev = nullptr;
-    nodeType<Type>* current = first;
-    int removedCount = 0;
-    while (current != nullptr) {
-        if (current->info == item) {
-            nodeType<Type>* removed = current;
-            current = current->link;
-            if (prev == nullptr)
-                first = current;
-            else
-                prev->link = current;
-            if (removed == last)
-                last = prev;
-            delete removed;
-            --count;
-            ++removedCount;
-        } else {
-            prev = current;
-            current = current->link;
+void linkedQueueType<Type>::addQueue(const Type& newItem) {
+    // TODO
+    nodeType<Type>* newNode = new nodeType<Type>{newItem, nullptr};
+    if (isEmptyQueue()) {
+        queueFront = newNode;
+    } else {
+        queueRear->link = newNode;
+    }
+    queueRear = newNode;
+}
+
+template <class Type>
+void linkedQueueType<Type>::deleteQueue() {
+    // TODO
+    if (isEmptyQueue()) {
+        cerr << "Cannot delete from an empty queue." << endl;
+        return;
+    }
+    nodeType<Type>* temp = queueFront;
+    queueFront = queueFront->link;
+    delete temp;
+    if (queueFront == nullptr) {
+        queueRear = nullptr;
+    }
+}
+
+
+// ##########################################################
+//  PART E - APPLICATION
+// ##########################################################
+
+// ----------------------------------------------------------
+// Q7 - isBalanced  (15 pts)
+// Return true if every bracket ( ) [ ] { } in `text` is closed
+// by the matching bracket in the right order. Ignore every
+// other character.
+//   isBalanced("{[()()]}")         -> true
+//   isBalanced("if (a[i]) { x(); }") -> true
+//   isBalanced("([)]")             -> false   (wrong order)
+//   isBalanced("(()")              -> false   (not closed)
+//   isBalanced("())")              -> false   (nothing to close)
+// Idea: push every OPENING bracket; on a CLOSING bracket the
+// top must be its partner - pop it. At the end the stack must
+// be empty.
+// Use your linkedStackType<char> (it is never full: the test
+// uses texts with 10,000 brackets).
+// ----------------------------------------------------------
+bool isBalanced(const string& text) {
+    // TODO
+    linkedStackType<char> brackets;
+    for (char ch : text) {
+        if (ch == '(' || ch == '[' || ch == '{') {
+            brackets.push(ch);
+        } else if (ch == ')' || ch == ']' || ch == '}') {
+            if (brackets.isEmptyStack()) {
+                return false;
+            }
+            char opening = brackets.top();
+            if ((ch == ')' && opening != '(') ||
+                (ch == ']' && opening != '[') ||
+                (ch == '}' && opening != '{')) {
+                return false;
+            }
+            brackets.pop();
         }
     }
-    return removedCount;
+    return brackets.isEmptyStack();
 }
 
-// ----------------------------------------------------------
-// Task 5a - copyList  (deep copy helper)
-// This list is EMPTY when copyList is called. Append a NEW
-// node for every node of otherList: same values, same order.
-// Never share nodes:  first = otherList.first;  is WRONG
-// (that is a shallow copy - both lists would own the same
-// nodes and delete them twice).
-// Keep first, last and count correct. You may use insertLast.
-// The given copy constructor calls this function.
-// ----------------------------------------------------------
-template <class Type>
-void linkedListType<Type>::copyList(const linkedListType<Type>& otherList) {
-    nodeType<Type>* current = otherList.first;
-    while (current != nullptr) {
-        insertLast(current->info);
-        current = current->link;
-    }
-}
-
-// ----------------------------------------------------------
-// Task 5b - operator=  (deep copy)                Task 5: 15 pts
-// After  b = a;  b holds the same values in its OWN nodes.
-//   1) a = a (self-assignment) must leave the list unchanged:
-//      check  this != &otherList
-//   2) delete the nodes this list had before (no leak)
-//   3) copy otherList (copyList can help!)
-//   4) return *this, so that  c = b = a;  works
-// ----------------------------------------------------------
-template <class Type>
-const linkedListType<Type>& linkedListType<Type>::operator=(const linkedListType<Type>& otherList) {
-    if (this != &otherList) {
-        destroyList();
-        copyList(otherList);
-    }
-    return *this;
-}
-
-// ----------------------------------------------------------
-// Task 6 - reverse  (15 pts)
-// Reverse the list IN PLACE by changing the links.
-// Do NOT create or delete any node, and do NOT use recursion
-// (a 1,000,000-node list would overflow the stack).
-//   {1, 2, 3, 4}  ->  {4, 3, 2, 1}
-// Don't forget: first and last swap roles.
-// Hint: three pointers prev / current / next - in each step
-//       turn one arrow around.
-// ----------------------------------------------------------
-template <class Type>
-void linkedListType<Type>::reverse() {
-    nodeType<Type>* prev = nullptr;
-    nodeType<Type>* current = first;
-    last = first;
-    while (current != nullptr) {
-        nodeType<Type>* next = current->link;
-        current->link = prev;
-        prev = current;
-        current = next;
-    }
-    first = prev;
-}
-
-// ==========================================================
-// YOUR WORK ENDS HERE
-// ==========================================================
 
 // ==========================================================
 // EXAMPLE MAIN - try your functions here, add your own tests!
-// (the autograder compiles this file without this main)
+// (the tests compile this file without this main)
 // ==========================================================
 #ifndef AUTOGRADING
-
-// prints a list in braces, e.g.  {10 20 30}  (size 3)
-template <class Type>
-void show(const char* label, const linkedListType<Type>& list) {
-    cout << label << "{ ";
-    list.print();
-    cout << "}  (size " << list.length() << ")" << endl;
-}
-
 int main() {
-    // ---------------- Task 1 ----------------
-    cout << "=== Task 1: insertFirst / insertLast ===" << endl;
+    cout << "=== Q1-Q2: array stack ===" << endl;
     try {
-        linkedListType<int> z;
-        z.insertLast(20);
-        z.insertLast(30);
-        z.insertFirst(10);
-        show("20, 30, then 10 : ", z);        // { 10 20 30 }   (insertLast 20, 30 + insertFirst 10)
-        cout << "front / back    : " << z.front() << " / " << z.back() << endl;   // 10 / 30
+        stackType<int> s(5);
+        s.push(10);
+        s.push(20);
+        s.push(30);
+        cout << "pushed 10 20 30, size = " << s.size() << endl;      // 3
+        cout << "top = " << s.top() << endl;                          // 30
+        s.pop();
+        cout << "after pop, top = " << s.top() << endl;               // 20
     } catch (const exception& e) {
         cout << e.what() << endl;
     }
 
-    // ---------------- Task 2 ----------------
-    cout << "\n=== Task 2: insertAt ===" << endl;
+    cout << "\n=== Q3: linked stack ===" << endl;
     try {
-        linkedListType<int> a;
-        for (int x : {10, 20, 30}) a.insertLast(x);
-        show("before          : ", a);
-        a.insertAt(1, 99);
-        show("insertAt(1, 99) : ", a);        // { 10 99 20 30 }
-        a.insertAt(0, 5);
-        show("insertAt(0, 5)  : ", a);        // { 5 10 99 20 30 }
-        a.insertAt(5, 77);
-        show("insertAt(5, 77) : ", a);        // { 5 10 99 20 30 77 }
-        cout << "back()          : " << a.back() << endl;   // 77
+        linkedStackType<string> ls;
+        ls.push("a");
+        ls.push("b");
+        ls.push("c");
+        cout << "pop order (LIFO): ";
+        while (!ls.isEmptyStack()) {
+            cout << ls.top() << " ";                                   // c b a
+            ls.pop();
+        }
+        cout << endl;
     } catch (const exception& e) {
         cout << e.what() << endl;
     }
 
-    // ---------------- Task 3 ----------------
-    cout << "\n=== Task 3: removeAt ===" << endl;
+    cout << "\n=== Q4-Q5: circular queue ===" << endl;
     try {
-        linkedListType<int> b;
-        for (int x : {10, 20, 30, 40}) b.insertLast(x);
-        show("before          : ", b);
-        b.removeAt(1);
-        show("removeAt(1)     : ", b);        // { 10 30 40 }
-        b.removeAt(2);
-        show("removeAt(2)     : ", b);        // { 10 30 }  (last node removed)
-        b.insertLast(99);
-        show("insertLast(99)  : ", b);        // { 10 30 99 }  (works only if `last` is right)
+        queueType<int> q(3);
+        q.addQueue(1);
+        q.addQueue(2);
+        q.addQueue(3);
+        cout << "front / back = " << q.front() << " / " << q.back() << endl;    // 1 / 3
+        q.deleteQueue();
+        q.addQueue(4);                                                // wraps around to index 0
+        cout << "after delete + add 4: front / back = "
+             << q.front() << " / " << q.back() << endl;               // 2 / 4
+        cout << "dequeue order (FIFO): ";
+        while (!q.isEmptyQueue()) {
+            cout << q.front() << " ";                                  // 2 3 4
+            q.deleteQueue();
+        }
+        cout << endl;
     } catch (const exception& e) {
         cout << e.what() << endl;
     }
 
-    // ---------------- Task 4 ----------------
-    cout << "\n=== Task 4: removeAll ===" << endl;
+    cout << "\n=== Q6: linked queue ===" << endl;
     try {
-        linkedListType<int> c;
-        for (int x : {7, 5, 7, 7, 3, 7}) c.insertLast(x);
-        show("before          : ", c);
-        int removed = c.removeAll(7);
-        show("removeAll(7)    : ", c);        // { 5 3 }
-        cout << "removed         : " << removed << endl;   // 4
+        linkedQueueType<int> lq;
+        for (int x : {5, 6, 7}) lq.addQueue(x);
+        cout << "dequeue order (FIFO): ";
+        while (!lq.isEmptyQueue()) {
+            cout << lq.front() << " ";                                 // 5 6 7
+            lq.deleteQueue();
+        }
+        cout << endl;
+        lq.addQueue(8);                                               // works only if queueRear was reset
+        cout << "after emptying + add 8: front / back = "
+             << lq.front() << " / " << lq.back() << endl;             // 8 / 8
     } catch (const exception& e) {
         cout << e.what() << endl;
     }
 
-    // ---------------- Task 5 ----------------
-    cout << "\n=== Task 5: deep copy ===" << endl;
+    cout << "\n=== Q7: isBalanced ===" << endl;
     try {
-        linkedListType<int> original;
-        for (int x : {1, 2, 3}) original.insertLast(x);
-        linkedListType<int> copy1(original);           // copy constructor -> copyList
-        linkedListType<int> copy2;
-        copy2.insertLast(100);
-        copy2 = original;                              // operator=
-        copy1.insertLast(4);                           // must NOT change original
-        copy2.insertFirst(0);                          // must NOT change original
-        original = original;                           // self-assignment
-        show("original        : ", original);           // { 1 2 3 }
-        show("copy1 + 4       : ", copy1);              // { 1 2 3 4 }
-        show("0 + copy2       : ", copy2);              // { 0 1 2 3 }
+        for (string t : {"{[()()]}", "if (a[i]) { x(); }", "([)]", "(()", "())"})
+            cout << (isBalanced(t) ? "true " : "false") << "  " << t << endl;
+        // true, true, false, false, false
     } catch (const exception& e) {
         cout << e.what() << endl;
     }
 
-    // ---------------- Task 6 ----------------
-    cout << "\n=== Task 6: reverse ===" << endl;
-    try {
-        linkedListType<int> d;
-        for (int x : {1, 2, 3, 4, 5}) d.insertLast(x);
-        show("before          : ", d);
-        d.reverse();
-        show("reverse()       : ", d);        // { 5 4 3 2 1 }
-        cout << "front / back    : " << d.front() << " / " << d.back() << endl;   // 5 / 1
-    } catch (const exception& e) {
-        cout << e.what() << endl;
-    }
-
-    cout << "\n=== DONE ===  (run 'make grade' to see your score)" << endl;
+    cout << "\n=== DONE ===  (push to GitHub to see your score)" << endl;
     return 0;
 }
 #endif
